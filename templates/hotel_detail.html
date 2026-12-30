@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "_avis.html" import star_picker, comments_section %}
+{% block title %}{{ hotel.name }} · Travel Booking{% endblock %}
+{% block content %}
+{% macro review_fields(rv) %}
+  <label class="form-label small mb-0">Note</label>
+  {{ star_picker(rv.stars if rv else 0) }}
+  <label class="form-label small mb-0">👍 Points positifs <span class="text-muted">(facultatif)</span></label>
+  <textarea name="positive" class="form-control form-control-sm mb-2" rows="2" maxlength="500">{{ rv.positive if rv and rv.positive != 'No Positive' }}</textarea>
+  <label class="form-label small mb-0">👎 Points négatifs <span class="text-muted">(facultatif)</span></label>
+  <textarea name="negative" class="form-control form-control-sm mb-2" rows="2" maxlength="500">{{ rv.negative if rv and rv.negative != 'No Negative' }}</textarea>
+{% endmacro %}
+<div class="container py-4">
+  <a href="{{ url_for('hotels') }}" class="back-link">← Retour aux hôtels</a>
+  <div class="row g-4 mt-1">
+    <div class="col-lg-7">
+      <div class="img-wrap rounded-4 overflow-hidden" style="height:320px"><img src="{{ photo(hotel, 'hotel', 1200) }}" decoding="async" fetchpriority="high" alt="{{ hotel.name }}" onerror="this.onerror=null;this.src='{{ photo_default(hotel, 'hotel') }}'"></div>
+      {% if hotel.img_source == 'wikimedia' and hotel.img_credit %}<p class="photo-credit">📷 Photo réelle : {{ hotel.img_credit }} · {{ hotel.img_license }} · <a href="{{ hotel.img_page }}" target="_blank" rel="noopener">Wikimedia Commons</a></p>{% endif %}
+      <div class="glass rounded-4 p-3 p-md-4 mt-3 hotel-info">
+        <h2 class="mb-1">{{ hotel.name }}</h2>
+      <p class="text-muted">{{ hotel.city }} · <span class="stars">{{ '★' * hotel.stars }}</span></p>
+      <p>{{ hotel.description }}</p>
+      {% if hotel.address %}<p class="small text-muted mb-2">📍 {{ hotel.address }}</p>{% endif %}
+      <p class="mb-0">{% for a in hotel.amenities %}<span class="badge bg-light text-dark border pill me-1">{{ a }}</span>{% endfor %}</p>
+      </div>
+      {% if hotel.location %}{% set lat = hotel.location.coordinates[1] %}{% set lng = hotel.location.coordinates[0] %}
+      <h5 class="section-title mt-4" id="localisation">Localisation</h5>
+      <div class="glass p-3 rounded-4">
+        <div id="hotelMap" class="tb-map" role="region" aria-label="Carte de l'hôtel"></div>
+        {% if hotel.address %}<p class="small mt-2 mb-2">📍 {{ hotel.address }}</p>{% endif %}
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-teal btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query={{ lat }},{{ lng }}">Ouvrir dans Google Maps</a>
+          <a class="btn btn-tb btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ lat }},{{ lng }}">Itinéraire jusqu'à l'hôtel</a>
+          <a class="btn btn-tb btn-sm" href="{{ url_for('hotels_map', city=hotel.city) }}">Hôtels de {{ hotel.city }} sur la carte</a>
+        </div>
+        {% if nearby %}
+        <p class="small fw-semibold mt-3 mb-1">À proximité (moins de 3 km)</p>
+        <ul class="list-unstyled small mb-0">
+          {% for n in nearby %}<li>🏨 <a href="{{ url_for('hotel_detail', hotel_id=n.id) }}">{{ n.name }}</a> · {{ '★' * n.stars }} · à {{ '%.1f'|format(n.distance_m / 1000) }} km · dès {{ (n.min_price)|money }}</li>{% endfor %}
+        </ul>{% endif %}
+      </div>
+      {% endif %}
+      <h5 class="section-title mt-4">Chambres</h5>
+      <table class="table bg-white rounded-3">
+        <thead><tr><th>Type</th><th>Prix / nuit</th><th>Disponibilité</th></tr></thead>
+        {% for r in hotel.rooms %}<tr><td>{{ r.type }}</td><td>{{ (r.price)|money }}</td>
+          <td>{% if r.stock > 0 %}<span class="badge bg-success pill">{{ r.stock }} restantes</span>{% else %}<span class="badge bg-secondary pill">Complet</span>{% endif %}</td></tr>{% endfor %}
+      </table>
+      <h5 class="section-title mt-4" id="avis">Notes et avis ({{ hotel.review_count }} · moyenne {{ '%.1f'|format(hotel.avg_score) }}/10)</h5>
+
+      {% if not current_user %}
+      <div class="alert alert-light border">Connectez-vous pour noter cet hôtel. <a href="{{ url_for('login', next=request.path) }}">Se connecter</a></div>
+      {% elif my_review %}
+      <div class="card card-tb mb-3 border border-warning"><div class="card-body">
+        <h6>Ma note <small class="text-muted">(une seule note par hôtel : vous pouvez la modifier)</small></h6>
+        <form method="post" action="{{ url_for('edit_review', review_id=my_review.id) }}">
+          {{ review_fields(my_review) }}
+          <button class="btn btn-tb btn-sm">Modifier ma note</button>
+        </form>
+        <form method="post" action="{{ url_for('delete_review', review_id=my_review.id) }}" class="mt-2" onsubmit="return confirm('Supprimer votre note ?')">
+          <button class="btn btn-outline-danger btn-sm">Supprimer ma note</button>
+        </form>
+      </div></div>
+      {% else %}
+      <div class="card card-tb mb-3"><div class="card-body">
+        <h6>Noter cet hôtel <small class="text-muted">(une seule note par client)</small></h6>
+        <form method="post" action="{{ url_for('add_review', hotel_id=hotel.id) }}">
+          {{ review_fields(none) }}
+          <button class="btn btn-tb btn-sm">Publier ma note</button>
+        </form>
+      </div></div>
+      {% endif %}
+
+      {% for r in reviews %}{% if not (my_review and r.id == my_review.id) %}
+      <div class="card card-tb mb-2"><div class="card-body py-2">
+        <div class="d-flex justify-content-between"><strong>{{ r.nationality }}{% if r.user_email %} <span class="badge bg-info text-dark pill">Client</span>{% endif %}</strong>
+          <span><span class="stars">{{ '★' * ((r.score / 2) | round(0, 'ceil') | int) }}</span> <span class="badge bg-success pill">{{ r.score }}/10</span></span></div>
+        <small class="text-muted">{{ r.date }}{% if r.edited %} · modifié le {{ r.edited }}{% endif %}</small>
+        {% if r.positive and r.positive != 'No Positive' %}<p class="small mb-1">👍 {{ r.positive }}</p>{% endif %}
+        {% if r.negative and r.negative != 'No Negative' %}<p class="small mb-0">👎 {{ r.negative }}</p>{% endif %}
+        {% if current_user and current_user.role == 'admin' and r.user_email %}
+        <form method="post" action="{{ url_for('delete_review', review_id=r.id) }}" class="mt-1"><button class="btn btn-sm btn-outline-danger">Supprimer (admin)</button></form>{% endif %}
+      </div></div>
+      {% endif %}{% endfor %}
+
+      {{ comments_section('hotel', hotel.id, comments, current_user) }}
+    </div>
+    <div class="col-lg-5">
+      <div class="search-box">
+        <h5 class="section-title">Réserver</h5>
+        <form method="post" action="{{ url_for('book', kind='hotel', service_id=hotel.id) }}" id="bookForm">
+          <label class="form-label small">Chambre</label>
+          <select name="room_type" id="room" class="form-select mb-2">
+            {% for r in hotel.rooms %}<option value="{{ r.type }}" data-price="{{ r.price }}" {{ 'disabled' if r.stock == 0 }}>{{ r.type }} – {{ (r.price)|money }}</option>{% endfor %}
+          </select>
+          <div class="row g-2 mb-2">
+            <div class="col"><label class="form-label small">Arrivée</label><input type="date" name="date_from" id="d1" class="form-control" required></div>
+            <div class="col"><label class="form-label small">Départ</label><input type="date" name="date_to" id="d2" class="form-control" required></div>
+          </div>
+          <label class="form-label small">Nombre de chambres</label>
+          <input type="number" name="qty" id="qty" class="form-control mb-3" value="1" min="1" max="10">
+          <div class="d-flex justify-content-between mb-3"><span>Estimation</span><strong id="total" class="price">—</strong></div>
+          <small class="text-muted d-block mb-3">Le montant final est recalculé par le serveur.</small>
+          <button class="btn btn-tb w-100" {{ 'disabled' if hotel.total_stock == 0 }}>Continuer vers le paiement</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if hotel.location %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  (function () {
+    const ll = [{{ hotel.location.coordinates[1] }}, {{ hotel.location.coordinates[0] }}];
+    const map = L.map('hotelMap', { scrollWheelZoom: false }).setView(ll, 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; contributeurs OpenStreetMap' }).addTo(map);
+    L.marker(ll).addTo(map).bindPopup({{ hotel.name|tojson }}).openPopup();
+    {% for n in nearby %}L.circleMarker([{{ n.location.coordinates[1] }}, {{ n.location.coordinates[0] }}], { radius: 6, color: '#fff', weight: 2, fillColor: '#ff9a3d', fillOpacity: .95 }).addTo(map).bindPopup({{ n.name|tojson }});
+    {% endfor %}
+  })();
+</script>
+{% endif %}
+<script>
+  // Estimation du prix côté navigateur (confort d'affichage uniquement)
+  const d1 = document.getElementById('d1'), d2 = document.getElementById('d2');
+  const today = new Date().toISOString().split('T')[0];
+  d1.min = today; d2.min = today;
+  function calc() {
+    const price = +document.getElementById('room').selectedOptions[0].dataset.price;
+    const qty = +document.getElementById('qty').value || 1;
+    const nights = (new Date(d2.value) - new Date(d1.value)) / 86400000;
+    document.getElementById('total').textContent = nights > 0 ? tbMoney(price * qty * nights) : '—';
+  }
+  ['room', 'd1', 'd2', 'qty'].forEach(id => document.getElementById(id).addEventListener('input', calc));
+</script>
+{% endblock %}

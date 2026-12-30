@@ -1,0 +1,11 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Clients · Admin{% endblock %}
+{% block admin %}
+<h3 class="section-title mb-3">Clients</h3>
+<div class="table-responsive"><table class="table bg-white align-middle">
+  <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Réservations</th></tr></thead>
+  {% for u in users %}<tr><td>{{ u.name }}</td><td>{{ u.email }}</td>
+    <td><span class="badge bg-{{ 'dark' if u.role == 'admin' else 'info' }} pill">{{ 'Gestionnaire' if u.role == 'admin' else 'Voyageur' }}</span></td>
+    <td>{{ counts.get(u.email, 0) }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Demandes · Admin{% endblock %}
+{% block admin %}
+<h3 class="section-title mb-3">Demandes reçues ({{ demandes|length }})</h3>
+<p class="small text-muted">Sponsoring et demandes de sites envoyées depuis la page « Contacter les développeurs » (collection MongoDB <code>demandes</code>).</p>
+{% if not demandes %}<div class="alert alert-light border">Aucune demande pour le moment.</div>{% endif %}
+<div class="table-responsive"><table class="table bg-white align-middle">
+  <thead><tr><th>Date</th><th>Contact</th><th>Type</th><th>Message</th><th>Statut</th></tr></thead>
+  {% for d in demandes %}
+  <tr>
+    <td class="small text-nowrap">{{ d.when }}</td>
+    <td><b>{{ d.name }}</b>{% if d.company %}<br><span class="small">{{ d.company }}</span>{% endif %}<br><a class="small" href="mailto:{{ d.email }}">{{ d.email }}</a>{% if d.phone %}<br><span class="small">{{ d.phone }}</span>{% endif %}</td>
+    <td><span class="badge bg-{{ 'warning text-dark' if d.type == 'sponsor' else 'info' }} pill">{{ d.type_label }}</span>{% if d.offre %}<br><span class="small">Formule {{ d.offre }}</span>{% endif %}</td>
+    <td class="small" style="max-width:340px; white-space:pre-line">{{ d.message }}</td>
+    <td><form method="post" class="d-flex gap-1 m-0"><input type="hidden" name="id" value="{{ d.id }}">
+      <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">{% for s in statuts %}<option {{ 'selected' if s == d.status }}>{{ s }}</option>{% endfor %}</select></form></td>
+  </tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Contacter les développeurs · Travel Booking{% endblock %}
+{% macro field(name, label, col='col-12', type='text', ph='', required=True) %}
+<div class="{{ col }}">
+  <label class="form-label small fw-semibold" for="f_{{ name }}">{{ label }}</label>
+  <input id="f_{{ name }}" name="{{ name }}" type="{{ type }}" class="form-control {{ 'is-invalid' if errors.get(name) }}" placeholder="{{ ph }}"
+         value="{{ values.get(name, '') }}" {{ 'required' if required }}>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>{% endif %}
+</div>
+{% endmacro %}
+{% block content %}
+<div class="container py-4" style="max-width: 860px">
+  <a href="{{ url_for('index') }}#sponsors" class="back-link">← Retour à l'accueil</a>
+  <div class="glass rounded-4 p-4 mt-3">
+    <h2 class="mb-1">Contacter les développeurs</h2>
+    <p class="text-muted mb-2">Youssef Erraki &amp; Abderhman Frikicha · sponsoring ou création d'un site comme Travel Booking</p>
+    <p class="small mb-3">🔒 Connecté en tant que <b>{{ current_user.name }}</b></p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button type="button" class="btn btn-tb btn-sm" id="fillDemande">🎲 Remplir au hasard (test)</button>
+    </div>
+    <form method="post" novalidate>
+      <div class="sp-choice mb-3">
+        {% for code, label in types.items() %}
+        <label class="sp-choice-opt"><input type="radio" name="type" value="{{ code }}" {{ 'checked' if values.get('type') == code }}>
+          <span>{{ {'sponsor': '📣', 'site': '💻', 'autre': '✉️'}[code] }} {{ label }}</span></label>
+        {% endfor %}
+      </div>
+      {% if errors.get('type') %}<div class="text-danger small mb-2">{{ errors.type }}</div>{% endif %}
+      <div id="offreBox" class="mb-3">
+        <label class="form-label small fw-semibold">Formule de sponsoring</label>
+        <div class="sp-choice">
+          {% for o in offres %}
+          <label class="sp-choice-opt"><input type="radio" name="offre" value="{{ o.code }}" {{ 'checked' if values.get('offre') == o.code }}><span>{{ o.icone }} {{ o.nom }}</span></label>
+          {% endfor %}
+        </div>
+        {% if errors.get('offre') %}<div class="text-danger small mt-1">{{ errors.offre }}</div>{% endif %}
+      </div>
+      <div class="row g-3">
+        {{ field('name', 'Nom complet', 'col-md-6', ph='Votre nom') }}
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="f_email">Email</label>
+          <input id="f_email" name="email" type="email" class="form-control" value="{{ values.get('email', '') }}" readonly>
+          <div class="form-text">Email de votre compte : la réponse vous sera envoyée ici.</div>
+        </div>
+        {{ field('company', 'Entreprise (facultatif)', 'col-md-6', ph="Nom de l'entreprise", required=False) }}
+        {{ field('phone', 'Téléphone (facultatif)', 'col-md-6', type='tel', ph='+212 6 12 34 56 78', required=False) }}
+        <div class="col-12">
+          <label class="form-label small fw-semibold" for="f_message">Votre projet</label>
+          <textarea id="f_message" name="message" rows="5" maxlength="1500" class="form-control {{ 'is-invalid' if errors.get('message') }}" placeholder="Décrivez votre besoin…" required>{{ values.get('message', '') }}</textarea>
+          {% if errors.get('message') %}<div class="invalid-feedback">{{ errors.message }}</div>{% endif %}
+        </div>
+        <input type="text" name="website" class="d-none" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="col-12"><button class="btn btn-teal w-100 btn-lg">Envoyer la demande</button></div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var box = document.getElementById('offreBox');
+    function sync() { var t = document.querySelector('input[name=type]:checked'); box.hidden = !t || t.value !== 'sponsor'; }
+    document.querySelectorAll('input[name=type]').forEach(function (r) { r.addEventListener('change', sync); }); sync();
+
+    /* données de test au hasard (aucune donnée réelle) */
+    var R = function (t) { return t[Math.floor(Math.random() * t.length)]; };
+    var prenoms = ['Sara', 'Omar', 'Yasmine', 'Mehdi', 'Salma', 'Anas', 'Imane', 'Hamza', 'Nour', 'Adam'];
+    var noms = ['El Amrani', 'Benali', 'Tazi', 'Bennani', 'Alaoui', 'Chraibi', 'Idrissi', 'Berrada', 'Fassi', 'Lahlou'];
+    var societes = ['Atlas Voyages', 'Riad Horizon', 'Sahara Tours', 'Marina Events', 'Casa Digital', 'Oasis Hôtels', ''];
+    var textes = {
+      sponsor: ['Nous souhaitons afficher notre marque auprès de vos voyageurs. Pouvez-vous nous envoyer un devis ?',
+                'Notre agence aimerait devenir sponsor pour la saison 2027. Quelles sont les conditions ?'],
+      site: ['Je voudrais un site de réservation comme le vôtre pour mon riad (chambres, paiement, factures).',
+             'Nous cherchons un site multilingue avec carte et réservations en ligne pour notre agence de voyage.'],
+      autre: ['Bonjour, je voudrais avoir plus d\'informations sur votre projet Travel Booking.',
+              'Est-il possible de vous rencontrer pour discuter d\'une collaboration ?']
+    };
+    function sans(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); }
+    document.getElementById('fillDemande').addEventListener('click', function () {
+      var p = R(prenoms), n = R(noms), soc = R(societes);
+      var type = document.querySelector('input[name=type]:checked') || document.querySelector('input[name=type][value=site]');
+      type.checked = true; sync();
+      if (type.value === 'sponsor') { var o = document.querySelectorAll('input[name=offre]'); o[Math.floor(Math.random() * o.length)].checked = true; }
+      if (!document.getElementById('f_name').value) document.getElementById('f_name').value = p + ' ' + n;
+      document.getElementById('f_company').value = soc;
+      document.getElementById('f_phone').value = '+212 6' + Math.floor(10000000 + Math.random() * 89999999);
+      document.getElementById('f_message').value = R(textes[type.value]);
+      document.querySelectorAll('.is-invalid').forEach(function (e) { e.classList.remove('is-invalid'); });
+    });
+  })();
+</script>
+{% endblock %}

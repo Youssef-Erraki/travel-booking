@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Confirmation{% endblock %}
+{% block content %}
+<div class="container py-5 text-center" style="max-width:620px">
+  <div class="display-1">✅</div>
+  <h2 class="section-title">Réservation confirmée</h2>
+  <p>Votre réservation <b>n° B{{ '%03d' % b.number }}</b> pour <b>{{ b.label }}</b> est confirmée.</p>
+  <p class="price">{{ (b.amount)|money }}</p>
+  <div class="d-flex flex-wrap gap-2 justify-content-center my-3">
+    <a href="{{ url_for('invoice', booking_id=b.id) }}" class="btn btn-teal">📄 Télécharger ma facture (PDF)</a>
+  </div>
+  <a href="{{ url_for('history') }}" class="btn btn-tb">Voir mes réservations</a>
+  <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Accueil</a>
+</div>
+{% endblock %}

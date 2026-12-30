@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="admin-wrap">
+  <aside class="sidebar">
+    {% set links = [('admin_dashboard','Dashboard'),('admin_hotels','Hôtels'),('admin_flights','Vols'),('admin_destinations','Destinations'),('admin_bookings','Réservations'),('admin_users','Clients'),('admin_payments','Paiements'),('admin_rates','Devises'),('admin_demandes','Demandes')] %}
+    {% for ep, label in links %}<a href="{{ url_for(ep) }}" class="{{ 'active' if request.endpoint == ep }}">{{ label }}</a>{% endfor %}
+  </aside>
+  <section class="admin-main">{% block admin %}{% endblock %}</section>
+</div>
+<script src="{{ url_for('static', filename='js/admin_autofill.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Mes réservations{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="section-title mb-3">Mes réservations</h2>
+  <div class="table-responsive"><table class="table bg-white align-middle">
+    <thead><tr><th>N°</th><th>Prestation</th><th>Détails</th><th>Montant</th><th>Statut</th><th></th></tr></thead>
+    {% for b in bookings %}
+    <tr>
+      <td>B{{ '%03d' % b.number }}</td>
+      <td><b>{{ b.label }}</b><br><small class="text-muted">{{ 'Hôtel' if b.kind == 'hotel' else 'Vol' }}</small></td>
+      <td class="small">{% if b.kind == 'hotel' %}{{ b.detail }} × {{ b.qty }}<br>{{ b.date_from }} → {{ b.date_to }}{% else %}{{ b.qty }} passager(s)<br>{{ b.date_from }}{% endif %}</td>
+      <td>{{ (b.amount)|money }}</td>
+      <td>{{ badge(b.status) }}</td>
+      <td class="text-end">
+        {% if b.status == 'En attente' %}<a class="btn btn-sm btn-tb" href="{{ url_for('payment', booking_id=b.id) }}">Payer</a>{% endif %}
+        {% if b.status in ['Confirmée', 'Annulée'] %}<a class="btn btn-sm btn-tb" href="{{ url_for('invoice', booking_id=b.id) }}">📄 Facture</a>{% endif %}
+        {% if b.status in ['En attente', 'Confirmée'] %}
+        <form method="post" action="{{ url_for('cancel', booking_id=b.id) }}" class="d-inline" onsubmit="return confirm('Annuler cette réservation ?')">
+          <button class="btn btn-sm btn-outline-danger">Annuler</button></form>{% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted py-4">Aucune réservation pour le moment.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

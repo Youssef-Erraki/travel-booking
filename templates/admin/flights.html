@@ -1,0 +1,33 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Vols · Admin{% endblock %}
+{% block admin %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="section-title mb-0">Vols</h3>
+  <button class="btn btn-tb" data-bs-toggle="modal" data-bs-target="#addModal">+ Ajouter</button>
+</div>
+<div class="table-responsive"><table class="table bg-white align-middle">
+  <thead><tr><th>Photo</th><th>Trajet</th><th>Date</th><th>Horaires</th><th>Prix</th><th>Places</th><th>État</th><th></th></tr></thead>
+  {% for f in flights %}<tr>
+    <td>{% if f.img %}<img src="{{ f.img }}" class="thumb" alt="" onerror="this.style.display='none'">{% else %}<span class="thumb"></span>{% endif %}</td>
+    <td>{{ f['from'] }} → {{ f.to }}</td><td>{{ f.date }}</td><td>{{ f.departure }} → {{ f.arrival }}</td><td>{{ f.price }} MAD</td><td>{{ f.seats }}</td>
+    <td>{% if f.active %}<span class="badge bg-success pill">Actif</span>{% else %}<span class="badge bg-secondary pill">Désactivé</span>{% endif %}</td>
+    <td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#photoModal" data-id="{{ f.id }}" data-name="{{ f['from'] }} → {{ f.to }}" data-img="{{ f.img }}">📷 Photo</button>
+      <form method="post" class="d-inline" action="{{ url_for('admin_toggle_flight', item_id=f.id) }}"><button class="btn btn-sm btn-outline-secondary">{{ 'Désactiver' if f.active else 'Activer' }}</button></form></td>
+  </tr>{% endfor %}
+</table></div>
+<div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog"><form method="post" enctype="multipart/form-data" class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Nouveau vol</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body row g-2">
+    <div class="col-6"><label class="form-label small">Départ</label><input name="origin" class="form-control" required></div>
+    <div class="col-6"><label class="form-label small">Arrivée</label><input name="dest" class="form-control" required></div>
+    <div class="col-12"><label class="form-label small">Date</label><input type="date" name="date" class="form-control" required></div>
+    <div class="col-6"><label class="form-label small">Heure départ</label><input type="time" name="departure" class="form-control" required></div>
+    <div class="col-6"><label class="form-label small">Heure arrivée</label><input type="time" name="arrival" class="form-control" required></div>
+    <div class="col-6"><label class="form-label small">Prix (MAD)</label><input type="number" name="price" min="0" class="form-control" required></div>
+    <div class="col-6"><label class="form-label small">Places</label><input type="number" name="seats" min="0" class="form-control" required></div>
+    <div class="col-12"><label class="form-label small">Photo (facultatif)</label><input type="file" name="photo" accept="image/*" class="form-control mb-1"><input type="url" name="photo_url" class="form-control" placeholder="ou lien https://..."></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-tb">Enregistrer</button></div>
+</form></div></div>
+{% set kind = 'flights' %}{% include 'admin/_photo_modal.html' %}
+{% endblock %}

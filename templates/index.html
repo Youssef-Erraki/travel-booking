@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hotel_card %}
+{% block title %}Accueil · Travel Booking{% endblock %}
+{% block content %}
+<div class="hero-frame">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        {% if theme_2027 %}<div class="ny-badge mb-3">✨ Nouvelle année 2027 · vos prochains voyages commencent ici</div>{% endif %}
+        <h1 class="hero-title mb-4">Rechercher.<br><span class="light">Réserver.</span><br>Voyager<span class="accent">.</span></h1>
+        <p class="hero-lead mb-4">Hôtels et vols au même endroit, des séjours choisis parmi des milliers d'avis.</p>
+        <form action="{{ url_for('hotels') }}" method="get" class="search-box row g-2 align-items-center">
+          <div class="col-md-4"><input name="city" class="form-control" placeholder="Ville (ex : Paris)"></div>
+          <div class="col-md-4"><input type="number" name="max_price" class="form-control" placeholder="Prix max / nuit"></div>
+          <div class="col-md-2"><button class="btn btn-tb w-100">Hôtels</button></div>
+          <div class="col-md-2"><a href="{{ url_for('flights') }}" class="btn btn-teal w-100">Vols</a></div>
+        </form>
+      </div>
+      {% if hotels %}
+      {% set fh = hotels[0] %}
+      <div class="col-lg-5">
+        <div class="featured">
+          <div class="kicker mb-2">Coup de cœur</div>
+          <h3 class="mb-1">{{ fh.name }}</h3>
+          <p class="mb-3" style="color:var(--tb-muted)">{{ fh.city }} · <span class="stars">{{ '★' * fh.stars }}</span>{% if fh.avg_score %} · {{ '%.1f'|format(fh.avg_score) }}/10{% endif %}</p>
+          <div class="row-line">
+            <div><div class="big">{{ (fh.min_price)|money }}</div><small style="color:var(--tb-muted)">par nuit</small></div>
+            {% if fh.total_stock > 0 %}<span class="badge bg-success pill">{{ fh.total_stock }} chambres</span>{% endif %}
+          </div>
+          <a href="{{ url_for('hotel_detail', hotel_id=fh.id) }}" class="btn btn-tb w-100 mt-3">Voir et réserver</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="container py-5">
+  {% if trending %}
+  <section class="trending mb-5">
+    <h2 class="section-title mb-1">Destinations tendance</h2>
+    <p class="trend-sub mb-3">Les choix les plus populaires des voyageurs sur Travel Booking</p>
+    <div class="trend-grid">
+      {% for d in trending %}
+      <a class="trend-card {{ 'trend-big' if loop.index <= 2 }}" href="{{ url_for('hotels', city=d.city) }}">
+        <img src="{{ d.img or photo(d, 'hotel', 900) }}" alt="{{ d.city }}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='{{ photo_default(d, 'hotel') }}'">
+        <span class="trend-head"><span class="trend-city">{{ d.city }}</span>{% if d.flag %}<img class="trend-flag" src="{{ url_for('static', filename='img/flags/' ~ d.flag ~ '.svg') }}" alt="{{ d.country }}" title="{{ d.country }}">{% endif %}</span>
+        {% if loop.first and d.bookings %}<span class="trend-badge">🔥 Tendance</span>{% endif %}
+        <span class="trend-foot"><span>{{ d.hotels }} hôtels</span>{% if d.bookings %}<span>{{ d.bookings }} réservation{{ 's' if d.bookings > 1 }} ce mois-ci</span>{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <h2 class="section-title mb-4">Destinations populaires</h2>
+  <div class="row g-4 mb-5">
+    {% for d in destinations %}
+    <div class="col-6 col-md-3">
+      <a href="{{ url_for('hotels', city=d.city) }}" class="text-decoration-none">
+        <div class="card card-tb h-100">
+          <div class="img-wrap" style="height:140px"><img src="{{ photo(d, 'hotel', 400) }}" loading="lazy" decoding="async" alt="{{ d.city }}" onerror="this.onerror=null;this.src='{{ photo_default(d, 'hotel') }}'"></div>
+          <div class="card-body"><h6 class="mb-0 text-dark">{{ d.city }}</h6><small class="text-muted">{{ d.country }}</small></div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2 class="section-title mb-4">Nos hôtels les mieux notés</h2>
+  <div class="row g-4 mb-5">
+    {% for h in hotels %}<div class="col-md-4">{{ hotel_card(h) }}</div>{% endfor %}
+  </div>
+
+  <h2 class="section-title mb-3">Comment ça marche ?</h2>
+  <div class="row g-2 text-center">
+    {% for s in ['Rechercher', 'Sélectionner', 'Réserver', 'Payer', 'Confirmer'] %}
+    <div class="col"><div class="step {{ 'last' if loop.last }}">{{ loop.index }} · {{ s }}</div></div>
+    {% endfor %}
+  </div>
+
+  <section class="sponsors mt-5" id="sponsors">
+    <h2 class="section-title mb-1">Nos sponsors</h2>
+    <p class="trend-sub mb-3">Votre marque devant des milliers de voyageurs qui préparent leur séjour</p>
+    {% if sponsors %}
+    <div class="sp-official mb-3">
+      {% for sp in sponsors %}
+      <div class="sp-brand glass" style="--sp: {{ sp.color }}">
+        <span class="sp-lockup" role="img" aria-label="Logo {{ sp.name }}">
+          <img class="sp-emblem {{ 'sp-emblem-photo' if sp.photo }}" src="{{ url_for('static', filename=sp.logo) }}" alt="">
+          <span class="sp-word"><small>{{ sp.word_top }}</small><b>{{ sp.word_main }}</b></span>
+        </span>
+        <span class="sp-brand-kicker sp-kicker-end">⭐ Sponsor officiel</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="sp-marquee glass" aria-label="Emplacements sponsors">
+      <div class="sp-track">
+        {% for _ in range(2) %}
+        {% for sp in sponsors %}
+        <span class="sp-slot sp-slot-real" style="--sp: {{ sp.color }}" {{ 'aria-hidden=true' if _ == 1 }}><span class="sp-lockup sp-lockup-sm"><img class="sp-emblem {{ 'sp-emblem-photo' if sp.photo }}" src="{{ url_for('static', filename=sp.logo) }}" alt=""><span class="sp-word"><small>{{ sp.word_top }}</small><b>{{ sp.word_main }}</b></span></span></span>
+        {% endfor %}
+        {% for icon, label in sponsor_slots %}
+        <a class="sp-slot" href="{{ url_for('contact_dev', type='sponsor') }}" {{ 'aria-hidden=true tabindex=-1' if loop.index0 >= 0 and _ == 1 }}>
+          <span class="sp-icon">{{ icon }}</span><span><b>Votre logo ici</b><small>{{ label }}</small></span></a>
+        {% endfor %}{% endfor %}
+      </div>
+    </div>
+
+    <div class="row g-3 mt-2">
+      {% for o in offres %}
+      <div class="col-md-4">
+        <div class="sp-offer glass h-100 {{ 'sp-best' if o.code == 'or' }}">
+          {% if o.code == 'or' %}<span class="sp-ribbon">⭐ Meilleure visibilité</span>{% endif %}
+          <div class="sp-medal">{{ o.icone }}</div>
+          <h4 class="mb-1">Sponsor {{ o.nom }}</h4>
+          <p class="small text-muted mb-2">Tarif sur devis</p>
+          <ul class="sp-list">{% for a in o.avantages %}<li>{{ a }}</li>{% endfor %}</ul>
+          <a class="btn {{ 'btn-teal' if o.code == 'or' else 'btn-tb' }} w-100 mt-auto" href="{{ url_for('contact_dev', type='sponsor', offre=o.code) }}">Devenir sponsor</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="sp-dev glass mt-4">
+      <div class="sp-dev-text">
+        <span class="sp-kicker">💼 Développeurs</span>
+        <h3 class="mb-2">Vous voulez un site comme celui-ci ?</h3>
+        <p class="mb-3">Consultez <b>Youssef Erraki</b> &amp; <b>Abderhman Frikicha</b> : réservation en ligne, paiement, factures PDF, cartes, multilingue, base de données NoSQL… adaptés à votre activité.</p>
+        <div class="sp-tags"><span>Flask</span><span>MongoDB</span><span>Bootstrap</span><span>JavaScript</span><span>Leaflet</span></div>
+      </div>
+      <div class="sp-dev-cta">
+        <a class="btn btn-teal btn-lg" href="{{ url_for('contact_dev', type='site') }}">Demander un devis</a>
+        <a class="btn btn-tb" href="https://github.com/Youssef-Erraki" target="_blank" rel="noopener">GitHub · Youssef-Erraki</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

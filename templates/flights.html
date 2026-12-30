@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Vols · Travel Booking{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="section-title mb-3">Rechercher un vol</h2>
+  <form method="get" class="search-box row g-3 mb-4">
+    <div class="col-md-3"><label class="form-label small">Départ</label><input name="origin" class="form-control" value="{{ f.origin }}" placeholder="Delhi"></div>
+    <div class="col-md-3"><label class="form-label small">Arrivée</label><input name="destination" class="form-control" value="{{ f.destination }}" placeholder="Mumbai"></div>
+    <div class="col-md-2"><label class="form-label small">Prix max (MAD)</label><input type="number" name="max_price" class="form-control" value="{{ f.max_price or '' }}"></div>
+    <div class="col-md-2 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="available" id="av" {{ 'checked' if f.available_only }}><label class="form-check-label small" for="av">Places dispo.</label></div></div>
+    <div class="col-md-2 d-flex align-items-end"><button class="btn btn-tb w-100">Rechercher</button></div>
+  </form>
+  <p class="text-muted">{{ total }} vol(s) trouvé(s){% if total > flights|length %} · les {{ flights|length }} premiers par date sont affichés, affinez la recherche{% endif %}</p>
+  {% for fl in flights %}
+  <div class="card card-tb mb-3"><div class="card-body row align-items-center g-2">
+    <div class="col-md-4 d-flex align-items-center gap-2"><img src="{{ photo(fl, 'flight', 160) }}" class="thumb" alt="" loading="lazy" decoding="async" width="64" height="48" onerror="this.style.display='none'"><div><strong>{{ fl['from'] }} → {{ fl.to }}</strong><br><small class="text-muted">{{ fl.date }} · {{ fl.airline }} {{ fl.flight }} · {{ fl["class"] }}{% if fl.stops %} · {{ fl.stops }} escale(s){% else %} · direct{% endif %}</small></div></div>
+    <div class="col-md-3">{{ fl.departure }} → {{ fl.arrival }}</div>
+    <div class="col-md-2"><span class="price">{{ (fl.price)|money }}</span></div>
+    <div class="col-md-1">{% if fl.seats > 0 %}<span class="badge bg-success pill">{{ fl.seats }} places</span>{% else %}<span class="badge bg-secondary pill">Complet</span>{% endif %}</div>
+    <div class="col-md-2"><a class="btn btn-teal w-100 {{ 'disabled' if fl.seats == 0 }}" href="{{ url_for('flight_detail', flight_id=fl.id) }}">Réserver</a></div>
+  </div></div>
+  {% else %}<p>Aucun vol ne correspond.</p>{% endfor %}
+</div>
+{% endblock %}

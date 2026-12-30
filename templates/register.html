@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Inscription{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:440px">
+  <div class="search-box">
+    <h3 class="section-title mb-3">Créer un compte</h3>
+    <form method="post">
+      <label class="form-label small">Nom complet</label><input name="name" class="form-control mb-2" required minlength="2">
+      <label class="form-label small">Email</label><input type="email" name="email" class="form-control mb-2" required>
+      <label class="form-label small">Mot de passe (6 caractères min.)</label><input type="password" name="password" class="form-control mb-3" required minlength="6">
+      <button class="btn btn-tb w-100">S'inscrire</button>
+    </form>
+    <p class="small text-center mt-3 mb-0">Déjà inscrit ? <a href="{{ url_for('login') }}">Se connecter</a></p>
+  </div>
+</div>
+{% endblock %}

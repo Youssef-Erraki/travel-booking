@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_avis.html" import star_picker, comments_section %}
+{% block title %}Vol {{ flight['from'] }} → {{ flight.to }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:720px">
+  <a href="{{ url_for('flights') }}" class="back-link">← Retour aux vols</a>
+  <div class="search-box mt-3">
+    <div class="img-wrap rounded-4 overflow-hidden mb-3" style="height:240px"><img src="{{ photo(flight, 'flight', 960) }}" decoding="async" alt="{{ flight['from'] }} → {{ flight.to }}" onerror="this.style.display='none'"></div>
+    {% if flight.img_source == 'wikimedia' and flight.img_credit %}<p class="photo-credit mt-n2">📷 Photo réelle d'un avion {{ flight.airline }} : {{ flight.img_credit }} · {{ flight.img_license }} · <a href="{{ flight.img_page }}" target="_blank" rel="noopener">Wikimedia Commons</a></p>{% endif %}
+    <h3 class="mb-1">{{ flight['from'] }} → {{ flight.to }}</h3>
+    <p class="text-muted">{{ flight.date }} · {{ flight.departure }} → {{ flight.arrival }}</p>
+    <p class="price">{{ (flight.price)|money }} / passager</p>
+    <p>{% if flight.seats > 0 %}<span class="badge bg-success pill">{{ flight.seats }} places restantes</span>{% else %}<span class="badge bg-secondary pill">Complet</span>{% endif %}</p>
+    <form method="post" action="{{ url_for('book', kind='flight', service_id=flight.id) }}">
+      <label class="form-label small">Nombre de passagers</label>
+      <input type="number" name="qty" id="qty" class="form-control mb-3" value="1" min="1" max="9">
+      <div class="d-flex justify-content-between mb-3"><span>Estimation</span><strong class="price" id="total">{{ (flight.price)|money }}</strong></div>
+      <button class="btn btn-tb w-100" {{ 'disabled' if flight.seats == 0 }}>Continuer vers le paiement</button>
+    </form>
+  </div>
+
+  <div id="avis" class="mt-4">
+    <h5 class="section-title">Note du vol{% if flight.rating_count %} ({{ '%.1f'|format(flight.avg_rating) }}/5 · {{ flight.rating_count }} note{{ 's' if flight.rating_count > 1 }}){% endif %}</h5>
+    {% if flight.rating_count %}<p class="mb-3"><span class="back-link stars fs-5" style="cursor:default">{{ '★' * (flight.avg_rating|round|int) }}{{ '☆' * (5 - (flight.avg_rating|round|int)) }}</span></p>{% endif %}
+    {% if not current_user %}
+    <div class="alert alert-light border">Connectez-vous pour noter ce vol. <a href="{{ url_for('login', next=request.path) }}">Se connecter</a></div>
+    {% else %}
+    <div class="card card-tb {{ 'border border-warning' if my_rating }}"><div class="card-body">
+      <h6>{% if my_rating %}Ma note <small class="text-muted">(une seule note par vol : vous pouvez la modifier)</small>{% else %}Noter ce vol <small class="text-muted">(une seule note par client)</small>{% endif %}</h6>
+      <form method="post" action="{{ url_for('rate_flight', flight_id=flight.id) }}">
+        {{ star_picker(my_rating.stars if my_rating else 0) }}
+        <button class="btn btn-tb btn-sm">{{ 'Modifier ma note' if my_rating else 'Publier ma note' }}</button>
+      </form>
+      {% if my_rating %}
+      <form method="post" action="{{ url_for('delete_flight_rating', flight_id=flight.id) }}" class="mt-2" onsubmit="return confirm('Supprimer votre note ?')">
+        <button class="btn btn-outline-danger btn-sm">Supprimer ma note</button>
+      </form>
+      {% endif %}
+    </div></div>
+    {% endif %}
+  </div>
+
+  {{ comments_section('flight', flight.id, comments, current_user) }}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById('qty').addEventListener('input', e =>
+    document.getElementById('total').textContent = tbMoney({{ flight.price }} * (+e.target.value || 1)));
+</script>
+{% endblock %}

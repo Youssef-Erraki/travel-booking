@@ -1,0 +1,17 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Réservations · Admin{% endblock %}
+{% block admin %}
+<h3 class="section-title mb-3">Réservations</h3>
+<div class="table-responsive"><table class="table bg-white align-middle">
+  <thead><tr><th>N°</th><th>Client</th><th>Prestation</th><th>Date</th><th>Montant</th><th>Statut</th><th></th></tr></thead>
+  {% for b in bookings %}<tr>
+    <td>B{{ '%03d' % b.number }}</td><td>{{ b.user_name }}<br><small class="text-muted">{{ b.user_email }}</small></td>
+    <td>{{ b.label }}<br><small class="text-muted">{{ 'Hôtel' if b.kind == 'hotel' else 'Vol' }} × {{ b.qty }}</small></td>
+    <td class="small">{{ b.created }}</td><td>{{ b.amount }} MAD</td><td>{{ badge(b.status) }}</td>
+    <td class="text-end">{% if b.status in ['En attente','Confirmée'] %}
+      <form method="post" action="{{ url_for('admin_cancel_booking', booking_id=b.id) }}" onsubmit="return confirm('Annuler cette réservation ?')"><button class="btn btn-sm btn-outline-danger">Annuler</button></form>{% endif %}</td>
+  </tr>{% endfor %}
+</table></div>
+<p class="small text-muted">Statuts autorisés : En attente → Confirmée (par le paiement) ou Annulée ; Confirmée → Annulée.</p>
+{% endblock %}

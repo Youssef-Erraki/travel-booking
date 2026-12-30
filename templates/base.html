@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ lang_info.dir }}" data-bs-theme="light" class="{{ 'theme-2027' if theme_2027 }} lang-{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Travel Booking{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://images.unsplash.com">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap{{ '.rtl' if lang_info.dir == 'rtl' }}.min.css" rel="stylesheet">
+    {% if lang == 'ar' %}<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% if theme_2027 %}<link rel="stylesheet" href="{{ url_for('static', filename='css/theme_2027.css') }}">{% endif %}
+</head>
+<body>
+<div id="tb-bg" aria-hidden="true"></div>
+<script>
+  /* Devise choisie (prix stockés en MAD, conversion pour l'affichage seulement) */
+  /* Langue : phrases affichées par le JavaScript (vide en français) */
+  window.TB_I18N = {{ js_i18n|safe }};
+  window.tbT = function (s) { return window.TB_I18N[s] || s; };
+  window.TB_LOCALE = {{ lang_info.locale|tojson }};
+  window.TB_CUR = {{ {"code": currency._id, "symbol": currency.symbol, "rate": currency.mad_per_unit}|tojson }};
+  window.tbMoney = function (mad) {
+    var c = window.TB_CUR;
+    if (c.code === 'MAD') return Math.round(mad).toLocaleString('fr-FR') + ' MAD';
+    return (mad / c.rate).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + c.symbol;
+  };
+</script>
+<script src="{{ url_for('static', filename='js/bg_random.js') }}"></script>
+<nav class="navbar navbar-expand-lg navbar-tb">
+  <div class="container">
+    <a class="navbar-brand fw-bold brand-anim" href="{{ url_for('index') }}" dir="ltr"><span class="brand-sun" aria-hidden="true"><span class="brand-plane">✈</span></span><span class="brand-text">Travel<span class="brand-accent">Booking</span></span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="menu">
+      <ul class="navbar-nav ms-auto align-items-lg-center">
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">Accueil</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hotels') }}">Hôtels</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('flights') }}">Vols</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('hotels_map') }}">Carte</a></li>
+        <li class="nav-item">
+          <button class="nav-link lang-btn" type="button" data-bs-toggle="modal" data-bs-target="#langModal" aria-label="Langue" title="Langue">
+            <img src="{{ url_for('static', filename='img/flags/' ~ lang_info.flag ~ '.svg') }}" alt="" class="flag-round"><span class="small">{{ lang|upper }}</span>
+          </button>
+        </li>
+        <li class="nav-item dropdown">
+          <button class="nav-link currency-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Devise">{{ currency.symbol if currency._id != 'MAD' else 'MAD' }} <span class="small">▾</span></button>
+          <ul class="dropdown-menu dropdown-menu-end currency-menu">
+            {% for code, r in rates.items() %}<li><a class="dropdown-item {{ 'active' if code == currency._id }}" href="{{ url_for('set_currency', code=code) }}">{{ r.symbol }} · {{ r.label }}</a></li>{% endfor %}
+          </ul>
+        </li>
+        {% if current_user %}
+          {% if current_user.role == 'admin' %}<li class="nav-item"><a class="nav-link" href="{{ url_for('admin_dashboard') }}">Administration</a></li>{% endif %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">Mes réservations</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">{{ current_user.name }}</a></li>
+          <li class="nav-item dropdown">
+            <button class="nav-link notif-bell" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications" id="notifBell">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="notif-badge" id="notifBadge" {{ 'hidden' if not unread_notifications }}>{{ unread_notifications }}</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end notif-menu" id="notifMenu">
+              <div class="d-flex justify-content-between align-items-center px-3 pt-2 pb-1">
+                <strong>Notifications</strong>
+                <form method="post" action="{{ url_for('notifications_read_all') }}" class="m-0"><button class="btn btn-link btn-sm p-0 notif-readall">Tout marquer comme lu</button></form>
+              </div>
+              <div id="notifList"><div class="px-3 py-2 small text-muted">Chargement…</div></div>
+              <a class="dropdown-item text-center small fw-semibold" href="{{ url_for('notifications') }}">Voir toutes les notifications</a>
+            </div>
+          </li>
+          <li class="nav-item"><a class="btn btn-tb btn-sm ms-lg-2" href="{{ url_for('logout') }}">Déconnexion</a></li>
+        {% else %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Connexion</a></li>
+          <li class="nav-item"><a class="btn btn-tb btn-sm ms-lg-2" href="{{ url_for('register') }}">Inscription</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+{% if theme_2027 %}
+<canvas id="ny-fireworks" aria-hidden="true"></canvas>
+<div class="ny-banner" id="nyBanner" role="status">
+  <span class="ny-spark">✨</span>
+  <span class="ny-text" id="nyText">Bonne année <b>2027</b> !</span>
+  <span class="ny-count" id="nyCount" hidden>
+    <span><b id="nyD">0</b><small>j</small></span><span><b id="nyH">00</b><small>h</small></span><span><b id="nyM">00</b><small>min</small></span><span><b id="nyS">00</b><small>s</small></span>
+  </span>
+  <button type="button" class="ny-btn" id="nyFire">🎆 Feu d'artifice</button>
+</div>
+{% endif %}
+
+<div class="container mt-3">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">{{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<main>{% block content %}{% endblock %}</main>
+
+<div class="modal fade" id="langModal" tabindex="-1" aria-labelledby="langModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content lang-modal">
+      <div class="modal-header border-0 pb-0">
+        <h4 class="modal-title fw-semibold" id="langModalTitle">Choisissez votre langue</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body pt-2">
+        <h6 class="fw-semibold mb-2">Suggéré pour vous</h6>
+        <div class="row g-2 mb-3">
+          {% for code in ['ar', 'fr'] %}{% set L = langs[code] %}
+          <div class="col-6 col-md-3"><a class="lang-opt {{ 'active' if code == lang }}" href="{{ url_for('set_lang', code=code) }}" lang="{{ code }}">
+            <img src="{{ url_for('static', filename='img/flags/' ~ L.flag ~ '.svg') }}" alt="" class="flag-round"><span>{{ L.label }}</span>{% if code == lang %}<span class="lang-check">✓</span>{% endif %}</a></div>
+          {% endfor %}
+        </div>
+        <h6 class="fw-semibold mb-2">Toutes les langues</h6>
+        <div class="row g-2">
+          {% for code, L in langs.items() %}
+          <div class="col-6 col-md-3"><a class="lang-opt {{ 'active' if code == lang }}" href="{{ url_for('set_lang', code=code) }}" lang="{{ code }}">
+            <img src="{{ url_for('static', filename='img/flags/' ~ L.flag ~ '.svg') }}" alt="" class="flag-round"><span>{{ L.label }}</span>{% if code == lang %}<span class="lang-check">✓</span>{% endif %}</a></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if ads %}
+<aside class="magic-ad" id="magicAd" aria-label="Annonce" hidden>
+  <div class="magic-ad-border" aria-hidden="true"></div>
+  <div class="magic-ad-inner">
+    <div class="magic-ad-top">
+      <span class="magic-ad-label">✨ Annonce · Sponsor officiel</span>
+      <span class="magic-ad-dots">{% for sp in ads %}<button type="button" class="magic-dot" data-i="{{ loop.index0 }}" aria-label="{{ sp.name }}"></button>{% endfor %}</span>
+      <button type="button" class="magic-ad-close" id="magicClose" aria-label="Réduire l'annonce">×</button>
+    </div>
+    <div class="magic-ad-stage">
+      {% for sp in ads %}
+      <a class="magic-slide" href="{{ sp.link or (url_for('index') ~ '#sponsors') }}" data-i="{{ loop.index0 }}" style="--sp: {{ sp.color }}">
+        <span class="magic-emblem"><img class="{{ 'sp-emblem-photo' if sp.photo }}" src="{{ url_for('static', filename=sp.logo) }}" alt=""><span class="magic-halo"></span></span>
+        <span class="magic-body">
+          <span class="sp-word magic-word"><small>{{ sp.word_top }}</small><b>{{ sp.word_main }}</b></span>
+          <span class="magic-slogan">{{ sp.slogan }}</span>
+          <span class="magic-cta">{{ sp.cta }} →</span>
+        </span>
+      </a>
+      {% endfor %}
+      <span class="magic-sparks" aria-hidden="true">{% for i in range(14) %}<i style="--d: {{ (i * 0.37) % 3 }}s; --x: {{ (i * 37) % 100 }}%; --y: {{ (i * 53) % 100 }}%"></i>{% endfor %}</span>
+    </div>
+    <div class="magic-progress"><span id="magicBar"></span></div>
+  </div>
+</aside>
+<button type="button" class="magic-pill" id="magicPill" hidden>✨ Annonce</button>
+<script src="{{ url_for('static', filename='js/annonce.js') }}" defer></script>
+{% endif %}
+
+<footer class="site-footer">
+  <div class="footer-glass">
+    <div class="sub">EMSI 2026&ndash;2027 &middot; Travel Booking</div>
+    <div class="sub small" id="tb-bg-label"></div>
+    <div class="dev">Dev By <strong>Youssef Erraki</strong> &amp; <strong>Abderhman Frikicha</strong></div>
+    <div class="sub small mt-1"><a href="{{ url_for('contact_dev', type='site') }}">💼 Un site comme celui-ci ? Consultez les développeurs</a> · <a href="{{ url_for('contact_dev', type='sponsor') }}">Devenir sponsor</a></div>
+    <div class="sub small mt-1">{% if theme_2027 %}🎆 Thème Nouvel An 2027 · <a href="{{ url_for('set_theme', mode='off') }}">désactiver</a>{% else %}<a href="{{ url_for('set_theme', mode='on') }}">🎆 Activer le thème Nouvel An 2027</a>{% endif %}</div>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/perf.js') }}" defer></script>
+{% if theme_2027 %}<script src="{{ url_for('static', filename='js/theme_2027.js') }}"></script>{% endif %}
+{% if current_user %}<div class="notif-toasts" id="notifToasts" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='js/notifications.js') }}"></script>{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

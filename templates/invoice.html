@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ lang_info.dir }}">
+<head>
+<script>window.TB_I18N = {{ js_i18n|safe }}; window.tbT = function (s) { return window.TB_I18N[s] || s; };</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facture F{{ '%03d' % b.number }} · Travel Booking</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #e9f3f7; font-family: "Outfit", "Segoe UI", sans-serif; color: #072636; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding: 14px;
+         background: rgba(255,255,255,.75); backdrop-filter: blur(14px); border-bottom: 1px solid #d6e6ec; }
+  .bar a, .bar button { font: 600 .92rem "Outfit", sans-serif; border-radius: 999px; padding: 9px 20px; border: 1px solid #cfe1e8;
+         background: #fff; color: #072636; text-decoration: none; cursor: pointer; }
+  .bar .main { background: linear-gradient(135deg, #ffcd50, #ff9637); border-color: #ffb469; }
+  .page { width: 210mm; min-height: 297mm; margin: 24px auto; background: #fff; box-shadow: 0 10px 40px rgba(8,80,120,.15);
+          padding: 18mm 16mm; box-sizing: border-box; position: relative; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #ff9a3d; padding-bottom: 14px; }
+  .brand { font-size: 26px; font-weight: 700; } .brand span { color: #e9780c; }
+  .brand small { display: block; font-size: 12px; font-weight: 400; color: #4b6a78; margin-top: 4px; }
+  .title { text-align: right; } .title h1 { margin: 0; font-size: 28px; letter-spacing: .04em; }
+  .title div { font-size: 13px; color: #4b6a78; margin-top: 4px; }
+  .cols { display: flex; justify-content: space-between; gap: 20px; margin: 22px 0; font-size: 13.5px; line-height: 1.55; }
+  .cols h3 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8aa3ae; margin: 0 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; background: #f2f8fa; padding: 9px 10px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: #4b6a78; }
+  td { padding: 10px; border-bottom: 1px solid #e6eef1; vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  .totals { margin-left: auto; width: 300px; margin-top: 14px; font-size: 14px; }
+  .totals div { display: flex; justify-content: space-between; padding: 6px 10px; }
+  .totals .grand { background: #072636; color: #fff; border-radius: 10px; font-size: 17px; font-weight: 700; padding: 10px 12px; margin-top: 6px; }
+  .bottom { display: flex; gap: 24px; align-items: center; margin-top: 30px; padding: 16px; border: 1px dashed #b9d2dc; border-radius: 14px; }
+  .bottom p { margin: 0 0 4px; font-size: 13px; line-height: 1.5; }
+  #qr { width: 132px; height: 132px; flex: none; }
+  .note { font-size: 11px; color: #6c8792; margin-top: 26px; line-height: 1.5; }
+  .stamp { position: absolute; top: 120mm; left: 50%; transform: translateX(-50%) rotate(-18deg); font-size: 64px; font-weight: 700;
+           color: rgba(200,30,30,.18); border: 6px solid rgba(200,30,30,.18); padding: 4px 26px; border-radius: 16px; letter-spacing: .08em; }
+  .paid { display: inline-block; background: #e3f6ec; color: #09663f; border: 1px solid #9fd8b9; border-radius: 999px; padding: 2px 12px; font-weight: 600; font-size: 12px; }
+  @media print { body { background: #fff; } .bar { display: none; } .page { margin: 0; box-shadow: none; } @page { size: A4; margin: 0; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="main" id="dl">⬇ Télécharger en PDF</button>
+  <button onclick="window.print()">🖨 Imprimer</button>
+  <a href="{{ url_for('history') }}">← Mes réservations</a>
+</div>
+<div class="page" id="facture">
+  {% if b.status == 'Annulée' %}<div class="stamp">ANNULÉE</div>{% endif %}
+  <div class="head">
+    <div class="brand">Travel<span>Booking</span><small>Plateforme de réservation d'hôtels et de vols<br>Projet EMSI Rabat · 2026-2027</small></div>
+    <div class="title"><h1>FACTURE</h1><div>N° F{{ '%03d' % b.number }} · réservation B{{ '%03d' % b.number }}</div>
+      <div>Émise le {{ (pay.date if pay else b.created) }}</div></div>
+  </div>
+  <div class="cols">
+    <div><h3>Facturé à</h3><b>{{ b.user_name }}</b><br>
+      {% if pay and pay.billing %}{{ pay.billing.address }}<br>{{ pay.billing.zip }} {{ pay.billing.city }}, {{ pay.billing.country }}<br>{{ pay.billing.email }} · {{ pay.billing.phone }}
+      {% else %}{{ b.user_email }}{% endif %}</div>
+    <div><h3>Paiement</h3>
+      {% if pay %}<span class="paid">Payé</span><br>Transaction P{{ '%03d' % pay.number }}<br>{{ pay.method }}{% if pay.holder %}<br>Titulaire : {{ pay.holder }}{% endif %}<br>le {{ pay.date }}
+      {% else %}Aucun paiement accepté{% endif %}</div>
+    <div><h3>Statut</h3><b>{{ b.status }}</b><br>Réservée le {{ b.created }}</div>
+  </div>
+  <table>
+    <thead><tr><th>Description</th><th class="num">Quantité</th><th class="num">Prix unitaire</th>{% if nights %}<th class="num">Nuits</th>{% endif %}<th class="num">Montant</th></tr></thead>
+    <tr>
+      <td><b>{{ b.label }}</b><br>
+        {% if b.kind == 'hotel' %}Hôtel · {{ b.city }} · chambre {{ b.detail }}<br>Séjour du {{ b.date_from }} au {{ b.date_to }}
+        {% else %}Vol · {{ b.date_from }}{% endif %}</td>
+      <td class="num">{{ b.qty }}{{ ' chambre(s)' if b.kind == 'hotel' else ' passager(s)' }}</td>
+      <td class="num">{{ b.unit_price|money('MAD') }}</td>
+      {% if nights %}<td class="num">{{ nights }}</td>{% endif %}
+      <td class="num"><b>{{ b.amount|money('MAD') }}</b></td>
+    </tr>
+  </table>
+  <div class="totals">
+    <div><span>Total HT</span><span>{{ b.amount|money('MAD') }}</span></div>
+    <div><span>TVA</span><span>non applicable (projet)</span></div>
+    <div class="grand"><span>Total payé</span><span>{{ b.amount|money('MAD') }}</span></div>
+    {% if currency._id != 'MAD' %}<div style="font-size:12px;color:#4b6a78"><span>Équivalent indicatif</span><span>{{ b.amount|money }}</span></div>{% endif %}
+  </div>
+  <div class="bottom">
+    <div id="qr" role="img" aria-label="QR code du billet"></div>
+    <div><p><b>Billet électronique</b></p>
+      <p>Scannez ce QR code pour vérifier la réservation n° B{{ '%03d' % b.number }} : il ouvre une page qui indique si le billet est valide.</p>
+      <p style="font-size:11px;color:#6c8792;word-break:break-all">{{ ticket_url }}</p></div>
+  </div>
+  <p class="note">Document généré par l'application Travel Booking (projet pédagogique). Le paiement est simulé : aucune somme n'a été réellement débitée. Montants exprimés en dirhams marocains (MAD).</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+  new QRCode(document.getElementById('qr'), { text: {{ ticket_url|tojson }}, width: 132, height: 132, correctLevel: QRCode.CorrectLevel.M });
+  document.getElementById('dl').addEventListener('click', function () {
+    var btn = this; btn.disabled = true; btn.textContent = (window.tbT || String)('Préparation du PDF…');
+    html2pdf().set({ margin: 0, filename: 'Facture_F{{ '%03d' % b.number }}_TravelBooking.pdf',
+                     image: { type: 'jpeg', quality: 0.96 }, html2canvas: { scale: 2, useCORS: true },
+                     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
+      .from(document.getElementById('facture')).save()
+      .then(function () { btn.disabled = false; btn.textContent = (window.tbT || String)('⬇ Télécharger en PDF'); });
+  });
+</script>
+</body>
+</html>

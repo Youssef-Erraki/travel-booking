@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Paiement{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:720px">
+  <div class="row g-2 text-center mb-4">
+    {% for s in ['Rechercher','Sélectionner','Réserver','Payer','Confirmer'] %}<div class="col"><div class="step {{ 'last' if loop.last }}" style="{{ 'border:2px solid var(--tb-teal)' if loop.index == 4 }}">{{ s }}</div></div>{% endfor %}
+  </div>
+  <div class="search-box mb-3">
+    <h5 class="section-title">Récapitulatif</h5>
+    <p class="mb-1"><strong>{{ b.label }}</strong> {{ badge(b.status) }}</p>
+    <p class="text-muted small mb-1">{% if b.kind == 'hotel' %}Chambre {{ b.detail }} × {{ b.qty }} · du {{ b.date_from }} au {{ b.date_to }}{% else %}{{ b.qty }} passager(s) · {{ b.date_from }}{% endif %}</p>
+    <p class="price mb-0">Total : {{ (b.amount)|money }}</p>
+    {% if currency._id != 'MAD' %}<p class="small text-muted mb-0">Montant débité en dirhams : {{ b.amount|money('MAD') }} (taux indicatif)</p>{% endif %}
+  </div>
+  {% if b.status == 'En attente' %}
+  {% macro field(name, label, col='col-12', type='text', ph='', extra='') %}
+  <div class="{{ col }}">
+    <label class="form-label small" for="f_{{ name }}">{{ label }}</label>
+    <input id="f_{{ name }}" name="{{ name }}" type="{{ type }}" class="form-control {{ 'is-invalid' if errors.get(name) }}" placeholder="{{ ph }}"
+           value="{{ values.get(name, '') if name not in ('card', 'cvv') else '' }}" {{ extra|safe }} required>
+    {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>{% endif %}
+  </div>
+  {% endmacro %}
+  <div class="search-box">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h5 class="section-title mb-0">Paiement simulé</h5>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-tb btn-sm" id="fillOk">🎲 Remplir au hasard (test)</button>
+        <button type="button" class="btn btn-outline-danger btn-sm" id="fillKo">🎲 Carte refusée (test)</button>
+      </div>
+    </div>
+    <div class="alert alert-info small mb-3">Aucun vrai paiement. Le numéro doit être valide (clé de Luhn), par exemple <b>4242 4242 4242 4242</b>. Un numéro valide finissant par <b>0000</b> simule un refus de la banque. Le numéro complet et le CVV ne sont jamais enregistrés.</div>
+
+    <div class="pay-card mb-3" id="payCard" aria-hidden="true">
+      <div class="d-flex justify-content-between align-items-start"><span class="chip"></span><span class="brand" id="pcBrand">CARTE</span></div>
+      <div class="num" id="pcNum">•••• •••• •••• ••••</div>
+      <div class="d-flex justify-content-between"><div><small>Titulaire</small><div id="pcName">NOM PRÉNOM</div></div><div class="text-end"><small>Expire</small><div id="pcExp">MM/AA</div></div></div>
+    </div>
+
+    <form method="post" id="payForm" novalidate>
+      <p class="small fw-semibold mb-2">💳 Carte bancaire</p>
+      <div class="row g-2 mb-3">
+        {{ field('holder', 'Nom du titulaire (comme sur la carte)', 'col-12', ph='SARA EL AMRANI', extra='autocomplete="cc-name" maxlength="60"') }}
+        {{ field('card', 'Numéro de carte', 'col-12', ph='4242 4242 4242 4242', extra='inputmode="numeric" autocomplete="cc-number" maxlength="23"') }}
+        {{ field('exp', "Date d'expiration", 'col-6 col-md-4', ph='MM/AA', extra='inputmode="numeric" autocomplete="cc-exp" maxlength="5"') }}
+        {{ field('cvv', 'CVV', 'col-6 col-md-3', type='password', ph='123', extra='inputmode="numeric" autocomplete="cc-csc" maxlength="4"') }}
+      </div>
+      <p class="small fw-semibold mb-2">🧾 Facturation</p>
+      <div class="row g-2 mb-3">
+        {{ field('email', 'Email', 'col-md-6', type='email', ph='nom@exemple.com', extra='autocomplete="email"') }}
+        {{ field('phone', 'Téléphone', 'col-md-6', type='tel', ph='+212 6 12 34 56 78', extra='autocomplete="tel"') }}
+        {{ field('address', 'Adresse', 'col-12', ph='12 avenue Mohammed V', extra='autocomplete="street-address"') }}
+        {{ field('city', 'Ville', 'col-md-5', ph='Rabat', extra='autocomplete="address-level2"') }}
+        {{ field('zip', 'Code postal', 'col-md-3', ph='10000', extra='autocomplete="postal-code"') }}
+        <div class="col-md-4">
+          <label class="form-label small" for="f_country">Pays</label>
+          <select id="f_country" name="country" class="form-select {{ 'is-invalid' if errors.get('country') }}" required>
+            {% for p in pays %}<option {{ 'selected' if values.get('country') == p }}>{{ p }}</option>{% endfor %}
+          </select>
+          {% if errors.get('country') %}<div class="invalid-feedback">{{ errors.country }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="cgv" required>
+        <label class="form-check-label small" for="cgv">J'accepte les conditions de vente (simulation pédagogique).</label>
+      </div>
+      <button class="btn btn-teal w-100" id="payBtn">🔒 Payer {{ (b.amount)|money }}</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const form = $('payForm'); if (!form) return;
+  const brand = d => d.startsWith('4') ? 'VISA' : (/^5[1-5]/.test(d) || (+d.slice(0, 4) >= 2221 && +d.slice(0, 4) <= 2720)) ? 'MASTERCARD' : /^3[47]/.test(d) ? 'AMEX' : 'CARTE';
+  function luhnCheck(base) {            // calcule le chiffre de contrôle à ajouter à "base"
+    let s = 0;
+    base.split('').reverse().forEach((c, i) => { let d = +c; if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9; } s += d; });
+    return String((10 - s % 10) % 10);
+  }
+  function preview() {
+    const d = $('f_card').value.replace(/\D/g, '');
+    $('pcNum').textContent = (d.padEnd(16, '•').match(/.{1,4}/g) || []).join(' ');
+    $('pcBrand').textContent = brand(d);
+    $('pcName').textContent = ($('f_holder').value || 'NOM PRÉNOM').toUpperCase();
+    $('pcExp').textContent = $('f_exp').value || 'MM/AA';
+    $('payCard').className = 'pay-card mb-3 ' + brand(d).toLowerCase();
+  }
+  // mise en forme pendant la saisie
+  $('f_card').addEventListener('input', e => { const d = e.target.value.replace(/\D/g, '').slice(0, 19); e.target.value = d.replace(/(.{4})/g, '$1 ').trim(); preview(); });
+  $('f_exp').addEventListener('input', e => { let d = e.target.value.replace(/\D/g, '').slice(0, 4); if (d.length > 2) d = d.slice(0, 2) + '/' + d.slice(2); e.target.value = d; preview(); });
+  $('f_cvv').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+  $('f_holder').addEventListener('input', preview);
+
+  // ----- données de test aléatoires -----
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const prenoms = ['Youssef', 'Sara', 'Omar', 'Imane', 'Yassine', 'Salma', 'Mehdi', 'Khadija', 'Adam', 'Nora'];
+  const noms = ['Erraki', 'El Amrani', 'Benali', 'Alaoui', 'Bennani', 'Tazi', 'Chraibi', 'Idrissi', 'Berrada', 'Fassi'];
+  const villes = [['Rabat', '10000'], ['Casablanca', '20000'], ['Marrakech', '40000'], ['Fès', '30000'], ['Tanger', '90000'], ['Agadir', '80000']];
+  const rues = ['avenue Mohammed V', 'boulevard Hassan II', 'rue Patrice Lumumba', 'avenue Fal Ould Oumeir', 'rue Ibn Sina', 'boulevard Zerktouni'];
+  const digits = n => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
+  function randomCard(refus) {
+    const prefix = pick(['4', '51', '52', '53', '54', '55']);
+    let base;
+    if (refus) {                        // numéro VALIDE se terminant par 0000 : on ajuste un chiffre pour que la clé vaille 0
+      for (let k = 0; k < 50; k++) { base = prefix + digits(11 - prefix.length + 1) + '000'; if (luhnCheck(base) === '0') return base + '0'; }
+      return '4111000211110000';
+    }
+    base = prefix + digits(15 - prefix.length);
+    const n = base + luhnCheck(base);
+    return n.endsWith('0000') ? '4242424242424242' : n;
+  }
+  function fill(refus) {
+    const p = pick(prenoms), n = pick(noms), v = pick(villes);
+    const now = new Date(), y = (now.getFullYear() + 1 + Math.floor(Math.random() * 4)) % 100, m = 1 + Math.floor(Math.random() * 12);
+    $('f_holder').value = (p + ' ' + n).toUpperCase();
+    $('f_card').value = randomCard(refus).replace(/(.{4})/g, '$1 ').trim();
+    $('f_exp').value = String(m).padStart(2, '0') + '/' + String(y).padStart(2, '0');
+    $('f_cvv').value = digits(3);
+    $('f_email').value = (p + '.' + n).toLowerCase().normalize('NFD').replace(/[^a-z.]/g, '') + '@exemple.ma';
+    $('f_phone').value = '+212 6' + digits(2) + ' ' + digits(2) + ' ' + digits(2) + ' ' + digits(2);
+    $('f_address').value = (1 + Math.floor(Math.random() * 180)) + ' ' + pick(rues);
+    $('f_city').value = v[0]; $('f_zip').value = v[1]; $('f_country').value = 'Maroc';
+    $('cgv').checked = true;
+    form.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid'));
+    preview();
+  }
+  $('fillOk').addEventListener('click', () => fill(false));
+  $('fillKo').addEventListener('click', () => fill(true));
+  form.addEventListener('submit', e => {
+    if (!$('cgv').checked) { e.preventDefault(); $('cgv').classList.add('is-invalid'); return; }
+    $('payBtn').disabled = true; $('payBtn').textContent = 'Paiement en cours…';
+  });
+  preview();
+})();
+</script>
+{% endblock %}

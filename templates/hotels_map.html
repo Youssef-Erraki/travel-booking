@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Carte des hôtels · Travel Booking{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<div class="container py-4">
+  <h2 class="section-title mb-3">Carte des hôtels</h2>
+  <form method="get" class="search-box row g-3 mb-3 align-items-end">
+    <div class="col-md-5"><label class="form-label small">Ville ou nom</label>
+      <input name="city" class="form-control" value="{{ city }}" placeholder="Paris, London, Barcelona…"></div>
+    <div class="col-md-7 d-flex gap-2 flex-wrap">
+      <button class="btn btn-tb">Afficher</button>
+      {% for c in ['Paris','London','Barcelona','Milan','Vienna','Amsterdam'] %}
+      <a class="btn btn-tb btn-sm" href="{{ url_for('hotels_map', city=c) }}">{{ c }}</a>{% endfor %}
+      <button type="button" class="btn btn-teal btn-sm" id="locateMe">📍 Ma position</button>
+    </div>
+  </form>
+  <p class="text-muted">{{ points|length }} hôtel(s) affiché(s){% if not city %} (toutes les villes){% endif %} · cliquez sur un point pour ouvrir la fiche</p>
+  <div class="glass p-2"><div id="map" class="tb-map tb-map-lg" role="region" aria-label="Carte des hôtels"></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const points = {{ points|tojson }};
+  const map = L.map('map', { scrollWheelZoom: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; contributeurs OpenStreetMap'
+  }).addTo(map);
+  const markers = [];
+  points.forEach(p => {
+    const m = L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#ff9a3d', fillOpacity: .95 }).addTo(map);
+    const box = document.createElement('div');
+    const t = document.createElement('strong'); t.textContent = p.name; box.appendChild(t);
+    const i = document.createElement('div'); i.textContent = p.city + ' · ' + '★'.repeat(p.stars) + ' · ' + p.score.toFixed(1) + '/10 · ' + tbT('dès') + ' ' + tbMoney(p.price); box.appendChild(i);
+    const a = document.createElement('a'); a.href = '/hotel/' + p.id; a.textContent = 'Voir la fiche'; box.appendChild(a);
+    const g = document.createElement('a'); g.href = 'https://www.google.com/maps/search/?api=1&query=' + p.lat + ',' + p.lng;
+    g.target = '_blank'; g.rel = 'noopener'; g.textContent = ' · Google Maps'; box.appendChild(g);
+    m.bindPopup(box); markers.push(m);
+  });
+  if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.08)); else map.setView([48.8566, 2.3522], 5);
+  document.getElementById('locateMe').addEventListener('click', () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(pos => {
+      const ll = [pos.coords.latitude, pos.coords.longitude];
+      L.circleMarker(ll, { radius: 9, color: '#fff', weight: 3, fillColor: '#0a86ad', fillOpacity: 1 }).addTo(map).bindPopup('Vous êtes ici').openPopup();
+      map.setView(ll, 6);
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hotel_card %}
+{% block title %}Hôtels · Travel Booking{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="section-title mb-3">Rechercher un hôtel</h2>
+  <form method="get" action="{{ url_for('hotels') }}" class="search-box row g-3 mb-4">
+    <div class="col-md-3"><label class="form-label small">Ville ou nom</label><input name="city" class="form-control" value="{{ f.city }}" placeholder="Paris"></div>
+    <div class="col-md-2"><label class="form-label small">Prix max (MAD)</label><input type="number" name="max_price" class="form-control" value="{{ f.max_price or '' }}"></div>
+    <div class="col-md-2"><label class="form-label small">Étoiles min.</label>
+      <select name="min_stars" class="form-select"><option value="">Toutes</option>
+        {% for n in [3,4,5] %}<option value="{{ n }}" {{ 'selected' if f.min_stars == n }}>{{ n }}★ et +</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label small">Trier par</label>
+      <select name="sort" class="form-select">
+        <option value="">Pertinence</option>
+        <option value="price_asc" {{ 'selected' if f.sort == 'price_asc' }}>Prix croissant</option>
+        <option value="price_desc" {{ 'selected' if f.sort == 'price_desc' }}>Prix décroissant</option>
+        <option value="stars" {{ 'selected' if f.sort == 'stars' }}>Étoiles</option></select></div>
+    <div class="col-md-3 d-flex align-items-end gap-3">
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="available" id="av" {{ 'checked' if f.available_only }}><label class="form-check-label small" for="av">Disponibles</label></div>
+      <button class="btn btn-tb ms-auto">Rechercher</button>
+    </div>
+    {% if near %}<input type="hidden" name="lat" value="{{ near[0] }}"><input type="hidden" name="lng" value="{{ near[1] }}">{% endif %}
+  </form>
+
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <p class="text-muted mb-0">{{ total }} hôtel(s) trouvé(s){% if near %} · triés du plus proche au plus loin de votre position{% endif %}</p>
+    <div class="ms-auto d-flex gap-2">
+      <button type="button" class="btn btn-tb btn-sm" id="nearMe">📍 Près de moi</button>
+      {% if near %}<a class="btn btn-tb btn-sm" href="{{ url_for('hotels', city=f.city) }}">Annuler le tri par distance</a>{% endif %}
+      <a class="btn btn-teal btn-sm" href="{{ url_for('hotels_map', city=f.city) }}">🗺️ Voir sur la carte</a>
+    </div>
+  </div>
+  <div class="alert alert-warning d-none" id="geoErr"></div>
+  <div class="row g-4">
+    {% for h in hotels %}<div class="col-md-6 col-lg-4">{{ hotel_card(h) }}</div>
+    {% else %}<p>Aucun hôtel ne correspond à votre recherche.</p>{% endfor %}
+  </div>
+
+  {% if pages > 1 %}
+  {# Pagination condensée : précédent, 1, ..., page-2 à page+2, ..., dernière, suivant #}
+  {% set shown = [1, pages] + range([page - 2, 1] | max, [page + 2, pages] | min + 1) | list %}
+  {% set shown = shown | unique | sort %}
+  <nav class="mt-4" aria-label="Pagination"><ul class="pagination justify-content-center flex-wrap">
+    <li class="page-item {{ 'disabled' if page <= 1 }}"><a class="page-link" href="{{ url_for('hotels', page=page - 1, **args) if page > 1 else '#' }}">&laquo; Précédent</a></li>
+    {% for p in shown %}
+      {% if loop.index > 1 and p - shown[loop.index0 - 1] > 1 %}
+      <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+      {% endif %}
+      <li class="page-item {{ 'active' if p == page }}"><a class="page-link" href="{{ url_for('hotels', page=p, **args) }}">{{ p }}</a></li>
+    {% endfor %}
+    <li class="page-item {{ 'disabled' if page >= pages }}"><a class="page-link" href="{{ url_for('hotels', page=page + 1, **args) if page < pages else '#' }}">Suivant &raquo;</a></li>
+  </ul></nav>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // « Près de moi » : le navigateur demande l'autorisation de localisation, puis la recherche est triée par distance
+  document.getElementById('nearMe').addEventListener('click', function () {
+    var err = document.getElementById('geoErr');
+    if (!navigator.geolocation) { err.textContent = tbT("La localisation n'est pas disponible dans ce navigateur."); err.classList.remove('d-none'); return; }
+    this.disabled = true; this.textContent = 'Localisation…';
+    var btn = this;
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var u = new URL(window.location.href);
+      u.searchParams.set('lat', pos.coords.latitude.toFixed(5));
+      u.searchParams.set('lng', pos.coords.longitude.toFixed(5));
+      u.searchParams.delete('page'); u.searchParams.delete('sort');
+      window.location.href = u.toString();
+    }, function () {
+      btn.disabled = false; btn.textContent = tbT('📍 Près de moi');
+      err.textContent = tbT("Position refusée ou indisponible : autorisez la localisation dans le navigateur.");
+      err.classList.remove('d-none');
+    }, { timeout: 10000 });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Destinations · Admin{% endblock %}
+{% block admin %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="section-title mb-0">Destinations</h3>
+  <button class="btn btn-tb" data-bs-toggle="modal" data-bs-target="#addModal">+ Ajouter</button>
+</div>
+<div class="table-responsive"><table class="table bg-white align-middle">
+  <thead><tr><th>Photo</th><th>Ville</th><th>Pays</th><th>Description</th><th>État</th><th></th></tr></thead>
+  {% for d in destinations %}<tr>
+    <td>{% set im = photo(d, 'hotel', 160) %}<img src="{{ im }}" class="thumb" alt="" loading="lazy" onerror="this.style.display='none'"></td>
+    <td>{{ d.city }}</td><td>{{ d.country }}</td><td class="small">{{ d.description }}</td>
+    <td>{% if d.active %}<span class="badge bg-success pill">Actif</span>{% else %}<span class="badge bg-secondary pill">Désactivé</span>{% endif %}</td>
+    <td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#photoModal" data-id="{{ d.id }}" data-name="{{ d.city }}" data-img="{{ d.img }}">📷 Photo</button>
+      <form method="post" action="{{ url_for('admin_toggle_destination', item_id=d.id) }}" class="d-inline"><button class="btn btn-sm btn-outline-secondary">{{ 'Désactiver' if d.active else 'Activer' }}</button></form></td>
+  </tr>{% endfor %}
+</table></div>
+<div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog"><form method="post" enctype="multipart/form-data" class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Nouvelle destination</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body row g-2">
+    <div class="col-6"><label class="form-label small">Ville</label><input name="city" class="form-control" required></div>
+    <div class="col-6"><label class="form-label small">Pays</label><input name="country" class="form-control" required></div>
+    <div class="col-12"><label class="form-label small">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+    <div class="col-12"><label class="form-label small">Photo de la ville (facultatif)</label>
+      <input type="file" name="photo" accept="image/*" class="form-control mb-1">
+      <input type="url" name="photo_url" class="form-control" placeholder="ou lien https://...">
+      <div class="form-text">Affichée dans « Destinations tendance » et « Destinations populaires » sur l'accueil. Vous pourrez la changer avec le bouton 📷 Photo.</div></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-tb">Enregistrer</button></div>
+</form></div></div>
+{% set kind = 'destinations' %}{% include 'admin/_photo_modal.html' %}
+{% endblock %}

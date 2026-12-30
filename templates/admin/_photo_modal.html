@@ -1,0 +1,25 @@
+{# Fenêtre unique de gestion des photos. Usage : {% set kind = 'hotels' %}{% include 'admin/_photo_modal.html' %} #}
+<div class="modal fade" id="photoModal" tabindex="-1"><div class="modal-dialog"><form method="post" enctype="multipart/form-data" class="modal-content" id="photoForm">
+  <div class="modal-header"><h5 class="modal-title">Photo : <span id="photoName"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="img-wrap rounded-3 overflow-hidden mb-3" style="height:160px"><img id="photoPreview" alt="" style="display:none"></div>
+    <label class="form-label small">Envoyer une image (JPG, PNG, GIF, WEBP, 8 Mo max)</label>
+    <input type="file" name="photo" accept="image/*" class="form-control mb-2">
+    <label class="form-label small">ou coller un lien d'image</label>
+    <input type="url" name="photo_url" class="form-control" placeholder="https://...">
+  </div>
+  <div class="modal-footer justify-content-between">
+    <button class="btn btn-outline-danger" name="remove" value="1" formnovalidate onclick="return confirm('Supprimer la photo ?')">Supprimer la photo</button>
+    <button class="btn btn-tb">Enregistrer</button>
+  </div>
+</form></div></div>
+<script>
+  const pm = document.getElementById('photoModal'), tpl = "{{ url_for('admin_photo', kind=kind, item_id='ID') }}";
+  pm.addEventListener('show.bs.modal', ev => {
+    const b = ev.relatedTarget, img = document.getElementById('photoPreview');
+    document.getElementById('photoForm').action = tpl.replace('ID', b.dataset.id);
+    document.getElementById('photoName').textContent = b.dataset.name;
+    document.getElementById('photoForm').reset();
+    img.style.display = b.dataset.img ? 'block' : 'none'; img.src = b.dataset.img || '';
+  });
+</script>

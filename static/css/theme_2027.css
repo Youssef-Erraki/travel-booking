@@ -1,0 +1,52 @@
+/* ============================================================
+   Thème « Nouvel An 2027 » (activé du 15/12/2026 au 15/01/2027)
+   Touches dorées sur le verre liquide, bandeau avec compte à rebours,
+   feux d'artifice animés (static/js/theme_2027.js).
+   ============================================================ */
+html.theme-2027 { --tb-sun: #f2b632; --ny-gold: #f6c453; --ny-gold2: #d99a1e; }
+
+/* canvas des feux d'artifice : entre la photo de fond et le contenu */
+#ny-fireworks { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+
+/* soleil du logo -> étoile dorée scintillante */
+.theme-2027 .brand-sun {
+  background: radial-gradient(circle at 35% 30%, #fffbe6, #f6c453 50%, #c98710);
+  box-shadow: 0 0 18px rgba(246,196,83,.95), 0 0 36px rgba(246,196,83,.45);
+  animation: ny-twinkle 2.4s ease-in-out infinite, sun-breathe 3.2s ease-in-out infinite;
+}
+@keyframes ny-twinkle { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.12); filter: brightness(1.25); } }
+.theme-2027 .brand-text .brand-accent { background-image: linear-gradient(90deg, #d99a1e, #fff1b8, #f2b632, #c98710, #d99a1e); }
+.theme-2027 .brand-sun::before { background: repeating-conic-gradient(from 0deg, rgba(246,196,83,.95) 0 6deg, transparent 6deg 24deg); }
+
+/* liseré doré sur le verre */
+.theme-2027 .navbar-tb, .theme-2027 .hero-frame, .theme-2027 .footer-glass { border-color: rgba(246,196,83,.65); }
+.theme-2027 .card-tb:hover { box-shadow: inset 0 1.5px 1px rgba(255,255,255,.95), 0 0 0 1px rgba(246,196,83,.55), 0 22px 44px rgba(150,100,10,.25); }
+.theme-2027 .btn-teal, .theme-2027 .step.last, .theme-2027 .sidebar a.active {
+  background: linear-gradient(135deg, #ffe08a 0%, #f2b632 55%, #d99a1e 100%); color: #3a2600; }
+.theme-2027 .hero-title .accent { color: var(--ny-gold); text-shadow: 0 0 18px rgba(246,196,83,.8); }
+.theme-2027 .pagination { --bs-pagination-active-bg: #f2b632; }
+
+/* bandeau */
+.ny-banner {
+  position: relative; z-index: 3; width: min(1180px, calc(100% - 32px)); margin: 12px auto 0; padding: 10px 18px;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 18px;
+  border-radius: 999px; color: #fff8e6; font-weight: 500;
+  background: linear-gradient(135deg, rgba(20,16,40,.78), rgba(60,30,10,.62));
+  border: 1px solid rgba(246,196,83,.7);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.35), 0 10px 30px rgba(20,10,0,.3), 0 0 24px rgba(246,196,83,.25);
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+}
+.ny-banner b { color: var(--ny-gold); }
+.ny-text { font-size: 1.02rem; }
+.ny-spark { font-size: 1.2rem; animation: ny-twinkle 1.8s infinite; display: inline-block; }
+.ny-count { display: inline-flex; gap: 6px; }
+.ny-count span { min-width: 52px; padding: 3px 8px; border-radius: 12px; text-align: center; background: rgba(255,255,255,.12); border: 1px solid rgba(246,196,83,.35); }
+.ny-count b { font-size: 1.15rem; font-variant-numeric: tabular-nums; display: block; line-height: 1.1; }
+.ny-count small { font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
+.ny-btn { border: 1px solid rgba(246,196,83,.8); color: #3a2600; font-weight: 700; border-radius: 999px; padding: 5px 14px;
+  background: linear-gradient(135deg, #ffe08a, #f2b632); transition: transform .3s var(--spring); }
+.ny-btn:hover { transform: scale(1.06); }
+.ny-badge { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 600; font-size: .9rem; color: #3a2600;
+  background: linear-gradient(135deg, rgba(255,224,138,.95), rgba(242,182,50,.92)); border: 1px solid rgba(255,255,255,.7);
+  box-shadow: 0 0 22px rgba(246,196,83,.45); }
+@media (max-width: 768px) { .ny-banner { border-radius: 24px; } }

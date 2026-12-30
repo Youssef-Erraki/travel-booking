@@ -1,0 +1,20 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Devises · Admin{% endblock %}
+{% block admin %}
+<h3 class="section-title mb-3">Taux de change</h3>
+<p class="small text-muted">Les prix sont stockés et facturés en <b>MAD</b>. Ces taux ne servent qu'à afficher les prix dans la devise choisie par le visiteur (collection MongoDB <code>rates</code>).</p>
+<div class="table-responsive"><table class="table bg-white align-middle">
+  <thead><tr><th>Devise</th><th>Symbole</th><th>1 unité = … MAD</th><th>Exemple : 1&nbsp;000 MAD</th><th>Mis à jour</th><th></th></tr></thead>
+  {% for code, r in rates.items() %}
+  <tr>
+    <td><b>{{ code }}</b> · {{ r.label }}</td><td>{{ r.symbol }}</td>
+    <td>{% if code == 'MAD' %}1 (devise de référence){% else %}
+      <form method="post" class="d-flex gap-2 align-items-center m-0">
+        <input type="hidden" name="code" value="{{ code }}">
+        <input name="rate" type="number" step="0.0001" min="0.01" max="1000" value="{{ r.mad_per_unit }}" class="form-control form-control-sm" style="max-width:130px" required>
+        <button class="btn btn-sm btn-tb">Enregistrer</button>
+      </form>{% endif %}</td>
+    <td>{{ 1000|money(code) }}</td><td class="small">{{ r.updated or '—' }}</td><td></td>
+  </tr>{% endfor %}
+</table></div>
+{% endblock %}

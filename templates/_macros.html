@@ -1,0 +1,23 @@
+{# Petits composants réutilisables : {% from "_macros.html" import badge, hotel_card %} #}
+{% macro badge(status) %}
+  {% set c = {'Confirmée':'success','En attente':'warning','Annulée':'secondary','Succès':'success','Échec':'danger','Échouée':'danger'} %}
+  <span class="badge bg-{{ c.get(status, 'dark') }} pill">{{ status }}</span>
+{% endmacro %}
+
+{% macro hotel_card(h) %}
+<div class="card card-tb h-100">
+  <div class="img-wrap"><img src="{{ photo(h, 'hotel', 600) }}" loading="lazy" decoding="async" alt="{{ h.name }}" {% if h.img_credit %}title="Photo : {{ h.img_credit }} ({{ h.img_license }}, Wikimedia Commons)"{% endif %} onerror="this.onerror=null;this.src='{{ photo_default(h, 'hotel') }}'"></div>
+  <div class="card-body d-flex flex-column">
+    <h5 class="card-title mb-1">{{ h.name }}</h5>
+    <p class="text-muted mb-1">{{ h.city }} · <span class="stars">{{ '★' * h.stars }}</span>{% if h.avg_score %} · <strong>{{ '%.1f'|format(h.avg_score) }}</strong>/10{% endif %}</p>
+    {% if h.distance_m is defined %}<p class="mb-1"><span class="badge bg-info pill">📍 à {{ '%.1f'|format(h.distance_m / 1000) if h.distance_m < 100000 else '%.0f'|format(h.distance_m / 1000) }} km</span></p>{% endif %}
+    <p class="small flex-grow-1">{{ h.description }}</p>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="price">dès {{ (h.min_price)|money }} <small class="text-muted fw-normal">/ nuit</small></span>
+      {% if h.total_stock > 0 %}<span class="badge bg-success pill">{{ h.total_stock }} chambres</span>
+      {% else %}<span class="badge bg-secondary pill">Complet</span>{% endif %}
+    </div>
+    <a href="{{ url_for('hotel_detail', hotel_id=h.id) }}" class="btn btn-teal w-100">Voir et réserver</a>
+  </div>
+</div>
+{% endmacro %}

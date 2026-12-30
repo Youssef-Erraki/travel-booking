@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Billet B{{ '%03d' % b.number }} · Travel Booking{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:560px">
+  <div class="search-box text-center">
+    <div class="display-4 mb-2">{{ '✅' if b.status == 'Confirmée' else ('❌' if b.status == 'Annulée' else '⏳') }}</div>
+    <h3 class="mb-1">Billet n° B{{ '%03d' % b.number }}</h3>
+    <p class="mb-3"><span class="badge pill {{ 'bg-success' if b.status == 'Confirmée' else ('bg-danger' if b.status == 'Annulée' else 'bg-warning') }}">
+      {{ 'Billet valide' if b.status == 'Confirmée' else ('Billet annulé : non valable' if b.status == 'Annulée' else 'En attente de paiement') }}</span></p>
+    <table class="table text-start mb-0">
+      <tr><th>{{ 'Hôtel' if b.kind == 'hotel' else 'Vol' }}</th><td>{{ b.label }}{% if b.city %} · {{ b.city }}{% endif %}</td></tr>
+      {% if b.kind == 'hotel' %}<tr><th>Séjour</th><td>du {{ b.date_from }} au {{ b.date_to }}</td></tr>
+      <tr><th>Chambre</th><td>{{ b.detail }} × {{ b.qty }}</td></tr>
+      {% else %}<tr><th>Date</th><td>{{ b.date_from }}</td></tr><tr><th>Passagers</th><td>{{ b.qty }}</td></tr>{% endif %}
+      <tr><th>Titulaire</th><td>{{ (b.user_name or '').split(' ')[0] }} {{ ((b.user_name or ' ').split(' ')[-1])[:1] }}.</td></tr>
+    </table>
+    <p class="small text-muted mt-3 mb-0">Page de vérification ouverte par le QR code de la facture. Lien signé : il ne permet de voir que cette réservation.</p>
+  </div>
+</div>
+{% endblock %}
